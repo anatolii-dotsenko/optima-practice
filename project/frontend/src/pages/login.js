@@ -16,7 +16,7 @@ export function renderLoginPage() {
 
         <form id="login-form" novalidate>
           <div class="form-group">
-            <label class="form-label" for="login-email">Електронна пошта</label>
+            <label class="form-label" for="login-email">Електронна пошта<span class="required-mark" aria-hidden="true">*</span></label>
             <input
               type="email"
               id="login-email"
@@ -28,7 +28,7 @@ export function renderLoginPage() {
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="login-password">Пароль</label>
+            <label class="form-label" for="login-password">Пароль<span class="required-mark" aria-hidden="true">*</span></label>
             <input
               type="password"
               id="login-password"
@@ -96,13 +96,31 @@ export function initLoginEvents(navigate) {
 
   if (!form) return;
 
+  const emailInput = document.getElementById("login-email");
+  const passwordInput = document.getElementById("login-password");
+
+  [emailInput, passwordInput].forEach((input) => {
+    input?.addEventListener("input", () => {
+      input.classList.remove("input-error");
+      input.removeAttribute("aria-invalid");
+    });
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const email = document.getElementById("login-email").value.trim();
-    const password = document.getElementById("login-password").value;
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
 
     if (!email || !password) {
+      if (!email) {
+        emailInput.classList.add("input-error");
+        emailInput.setAttribute("aria-invalid", "true");
+      }
+      if (!password) {
+        passwordInput.classList.add("input-error");
+        passwordInput.setAttribute("aria-invalid", "true");
+      }
       alertContainer.innerHTML = `
         <div class="state-alert error">
           <span>⚠️ Будь ласка, введіть email та пароль.</span>

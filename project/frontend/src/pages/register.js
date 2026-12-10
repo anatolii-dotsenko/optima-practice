@@ -16,7 +16,7 @@ export function renderRegisterPage() {
 
         <form id="register-form" novalidate>
           <div class="form-group">
-            <label class="form-label" for="reg-name">Повне ім'я</label>
+            <label class="form-label" for="reg-name">Повне ім'я<span class="required-mark" aria-hidden="true">*</span></label>
             <input
               type="text"
               id="reg-name"
@@ -29,7 +29,7 @@ export function renderRegisterPage() {
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="reg-email">Електронна пошта</label>
+            <label class="form-label" for="reg-email">Електронна пошта<span class="required-mark" aria-hidden="true">*</span></label>
             <input
               type="email"
               id="reg-email"
@@ -41,7 +41,7 @@ export function renderRegisterPage() {
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="reg-password">Пароль</label>
+            <label class="form-label" for="reg-password">Пароль<span class="required-mark" aria-hidden="true">*</span></label>
             <input
               type="password"
               id="reg-password"
@@ -74,15 +74,38 @@ export function initRegisterEvents(navigate) {
 
   if (!form) return;
 
+  const nameInput = document.getElementById("reg-name");
+  const emailInput = document.getElementById("reg-email");
+  const passwordInput = document.getElementById("reg-password");
+
+  [nameInput, emailInput, passwordInput].forEach((input) => {
+    input?.addEventListener("input", () => {
+      input.classList.remove("input-error");
+      input.removeAttribute("aria-invalid");
+    });
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const fullName = document.getElementById("reg-name").value.trim();
-    const email = document.getElementById("reg-email").value.trim();
-    const password = document.getElementById("reg-password").value;
+    const fullName = nameInput.value.trim();
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
 
     // Client-side quick check
     if (!fullName || !email || !password) {
+      if (!fullName) {
+        nameInput.classList.add("input-error");
+        nameInput.setAttribute("aria-invalid", "true");
+      }
+      if (!email) {
+        emailInput.classList.add("input-error");
+        emailInput.setAttribute("aria-invalid", "true");
+      }
+      if (!password) {
+        passwordInput.classList.add("input-error");
+        passwordInput.setAttribute("aria-invalid", "true");
+      }
       alertContainer.innerHTML = `
         <div class="state-alert error">
           <span>⚠️ Будь ласка, заповніть усі обов'язкові поля.</span>

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "dev-insecure-secret-key-change-in-production-1234567890"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    LOGIN_RATE_LIMIT_MAX_REQUESTS: int = 10
+    LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 60
 
     # Initial Superuser Provisioning (Optional, via environment)
     FIRST_SUPERUSER_EMAIL: str = ""

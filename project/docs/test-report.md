@@ -1,10 +1,10 @@
 # ЗВІТ ПРО ТЕСТУВАННЯ (TEST REPORT)
 
 **Проєкт:** Вебсистема онлайн-замовлень у кав'ярні (Optima Coffee)  
-**Дата тестування:** 12.09.2026  
-**Фреймворк тестування:** pytest 8.3+, httpx TestClient  
-**Команда запуску:** `pytest -q`  
-**Результат виконання:** 50 passed in 11.48s (100% успішно)  
+**Дата тестування:** 10.12.2026 (оновлено в Етапі 3)  
+**Фреймворк тестування:** pytest 8.4.2, pytest-cov 7.1.0, httpx TestClient  
+**Команда запуску:** `PYTHONPATH=project/backend pytest project/backend/tests --cov=app --cov-report=term-missing -v`  
+**Результат виконання:** 54 passed in 15.54s (100 % успішно), загальне покриття коду: **89 %** (994 statements, 106 missed)  
 
 ---
 
@@ -15,7 +15,21 @@
 | Спринт 1: Auth & User Management | 22 | 22 Passed | Хешування паролів, генерація JWT токенів, валідація DTO, реєстрація, авторизація |
 | Спринт 2: Menu & Orders Flow | 18 | 18 Passed | Отримання списку меню, фільтрація за категоріями, додавання в кошик, валідація самовивозу, створення замовлення |
 | Спринт 3: Admin & RBAC | 10 | 10 Passed | Захист ендпоїнтів 403 Forbidden, додавання/редагування/видалення позицій, стоп-лист, черга замовлень |
-| **Разом** | **50** | **50 Passed** | **100% успішних тестів** |
+| Етап 3 (Частина 2): Middleware & DB Health | 4 | 4 Passed | Перевірка БД у `/health`, Security Headers, JSON HTTP-логування (`app.http`), Rate Limiter логіну (`429`) |
+| **Разом** | **54** | **54 Passed** | **100 % успішних тестів, 89 % покриття коду (`pytest-cov`, KPI `>= 75 %` досягнуто)** |
+
+### Покриття ключових модулів (`pytest-cov`)
+
+| Модуль / Шар | Statements | Missed | Покриття |
+|---|---|---|---|
+| `app/api/v1/endpoints/auth.py` | 16 | 0 | **100 %** |
+| `app/api/v1/endpoints/orders.py` | 48 | 2 | **96 %** |
+| `app/services/` (`auth`, `menu`, `order`) | 134 | 5 | **96 %** |
+| `app/core/middleware.py` | 66 | 3 | **95 %** |
+| `app/core/logging.py` & `errors.py` & `security.py` | 90 | 6 | **93 %** |
+| `app/main.py` | 74 | 13 | **82 %** |
+| `app/seed.py` (демо-сідінг на старті контейнера) | 47 | 31 | 34 % |
+| **Загальний підсумок (`TOTAL`)** | **994** | **106** | **89 %** |
 
 ---
 
@@ -68,3 +82,46 @@
 
 1. Оплата здійснюється при отриманні у кав'ярні (онлайн-еквайринг запланований на наступний реліз).
 2. Оновлення черги замовлень бариста виконується через polling або ручне оновлення (WebSockets-інтеграція запланована як розширення).
+
+---
+
+## 5 Ручні тест-кейси (ПЗ № 23)
+
+Тест-кейси для перевірки модуля реєстрації користувача (`POST /api/v1/auth/register` та сторінка `#/register`):
+
+| ID | Назва (Title) | Передумови (Preconditions) | Кроки виконання (Steps) | Очікуваний результат (Expected Result) |
+|---|---|---|---|---|
+| `TC-001` | Успішна реєстрація нового користувача (**Positive**) | Користувач відкрив `#/register`; email `new.guest@optima.coffee` ще не зареєстрований у системі | 1. Ввести ім’я `Оксана Петренко`. 2. Ввести email `new.guest@optima.coffee`. 3. Ввести пароль `CoffeePass123`. 4. Натиснути «Зареєструватися». | Сервер повертає `201 Created`, з’являється зелене повідомлення «Реєстрація успішна!», система перенаправляє на `#/login`. |
+| `TC-002` | Спроба реєстрації з порожніми обов’язковими полями (**Negative**) | Користувач знаходиться на `#/register`, усі поля порожні | 1. Залишити поля порожніми. 2. Натиснути «Зареєструватися». | Запит на сервер не надсилається; поля підсвічуються червоною рамкою (`.input-error`), виводиться попередження «Будь ласка, заповніть усі обов'язкові поля». |
+| `TC-003` | Введення занадто довгого імені або короткого пароля (**Boundary**) | Користувач знаходиться на `#/register` | 1. Ввести ім’я довжиною 260 символів (понад ліміт `String(255)` / `max_length`) та пароль `1234567` (7 символів при мінімумі 8). 2. Натиснути «Зареєструватися». | Сервер відхиляє запит зі статусом `422 Unprocessable Entity` (`code: validation_failed`), у формі відображається повідомлення про помилку валідації. |
+
+---
+
+## 6 Автоматизація API у Postman (ПЗ № 23)
+
+Скрипти автоперевірки (вкладка **Tests / Post-response** у Postman) для ключових ендпоінтів:
+
+```javascript
+// Колекційний запит: GET {{base_url}}/health
+pm.test("Status code is 200", function () {
+    pm.response.to.have.status(200);
+});
+
+pm.test("Database readiness probe is connected", function () {
+    const jsonData = pm.response.json();
+    pm.expect(jsonData.status).to.eql("ok");
+    pm.expect(jsonData.database).to.eql("connected");
+});
+```
+
+```javascript
+// Колекційний запит: GET {{base_url}}/api/v1/menu/items
+pm.test("Status code is 200", function () {
+    pm.response.to.have.status(200);
+});
+
+pm.test("Response contains non-empty menu array", function () {
+    const jsonData = pm.response.json();
+    pm.expect(jsonData).to.be.an("array").that.is.not.empty;
+});
+```
