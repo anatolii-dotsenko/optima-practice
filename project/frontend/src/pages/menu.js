@@ -67,9 +67,9 @@ function renderCardAction(item) {
   if (qty > 0) {
     return `
       <div class="menu-card-qty-controls" data-card-controls="${item.id}">
-        <button class="btn-qty btn-qty-card" data-card-action="dec" data-id="${item.id}">−</button>
+        <button class="btn-qty btn-qty-card" data-card-action="dec" data-id="${item.id}" aria-label="Зменшити кількість">−</button>
         <span class="cart-qty-val" id="card-qty-${item.id}">${qty}</span>
-        <button class="btn-qty btn-qty-card" data-card-action="inc" data-id="${item.id}">+</button>
+        <button class="btn-qty btn-qty-card" data-card-action="inc" data-id="${item.id}" aria-label="Збільшити кількість">+</button>
       </div>
     `;
   }

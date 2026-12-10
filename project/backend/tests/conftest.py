@@ -40,14 +40,17 @@ def db_session() -> Generator[Session, None, None]:
 @pytest.fixture(scope="function")
 def client(db_session: Session) -> Generator[TestClient, None, None]:
     """Provide a TestClient with database dependency overridden."""
+    from app.core.middleware import login_rate_limiter
 
     def override_get_db() -> Generator[Session, None, None]:
         yield db_session
 
+    login_rate_limiter.reset()
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+    login_rate_limiter.reset()
 
 
 @pytest.fixture(scope="function")

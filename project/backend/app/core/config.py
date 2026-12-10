@@ -17,13 +17,15 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "dev-insecure-secret-key-change-in-production-1234567890"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    LOGIN_RATE_LIMIT_MAX_REQUESTS: int = 10
+    LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 60
 
     # Initial Superuser Provisioning (Optional, via environment)
     FIRST_SUPERUSER_EMAIL: str = ""
     FIRST_SUPERUSER_PASSWORD: str = ""
 
-    # Database
-    DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/coffeeshop"
+    # Database (Defaults to zero-config SQLite; override via env for PostgreSQL)
+    DATABASE_URL: str = "sqlite:///./coffeeshop.db"
 
     # CORS
     BACKEND_CORS_ORIGINS: Union[List[str], str] = [

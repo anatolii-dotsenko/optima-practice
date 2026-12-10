@@ -6,6 +6,7 @@
  * 2. Barista Order Queue (Live orders, status transitions according to ADR-0006).
  */
 import { api } from "../api/client.js";
+import { showToast } from "../components/toast.js";
 
 let currentTab = "menu"; // "menu" | "orders"
 let catalogItems = [];
@@ -283,9 +284,10 @@ function attachCatalogRowListeners(container) {
       try {
         btn.disabled = true;
         await api.toggleItemAvailability(id, !currentAvail);
+        showToast("Наявність позиції оновлено", "success");
         await loadCatalogItems();
       } catch (err) {
-        alert("Не вдалося змінити статус наявності: " + err.message);
+        showToast("Не вдалося змінити статус наявності: " + err.message, "error");
         btn.disabled = false;
       }
     });
@@ -310,9 +312,10 @@ function attachCatalogRowListeners(container) {
       if (item && confirm(`Ви дійсно бажаєте видалити "${item.name}" з меню?`)) {
         try {
           await api.deleteMenuItem(id);
+          showToast("Позицію видалено", "info");
           await loadCatalogItems();
         } catch (err) {
-          alert("Не вдалося видалити позицію: " + err.message);
+          showToast("Не вдалося видалити позицію: " + err.message, "error");
         }
       }
     });
@@ -499,9 +502,10 @@ function attachOrderActionListeners(board) {
       try {
         btn.disabled = true;
         await api.updateOrderStatus(id, targetStatus);
+        showToast("Статус замовлення оновлено", "success");
         await loadOrderQueue();
       } catch (err) {
-        alert("Помилка зміни статусу: " + err.message);
+        showToast("Помилка зміни статусу: " + err.message, "error");
         btn.disabled = false;
       }
     });
@@ -573,6 +577,7 @@ export async function initAdminEvents() {
       }
 
       closeItemModal();
+      showToast("Позицію збережено", "success");
       await loadCatalogItems();
     } catch (err) {
       errorAlert.textContent = err.message || "Помилка збереження позиції";

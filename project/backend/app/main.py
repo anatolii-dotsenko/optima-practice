@@ -1,18 +1,28 @@
 """FastAPI application entry point."""
 
+import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import AsyncGenerator
 
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.api.v1.api import api_router
 from app.core.config import settings
-from app.core.database import engine
+from app.core.database import engine, get_db
 from app.core.errors import DomainException
 from app.core.logging import setup_logging
+from app.core.middleware import (
+    LoginRateLimitMiddleware,
+    RequestLoggingMiddleware,
+    SecurityHeadersMiddleware,
+)
 from app.models.base import Base
 
 
@@ -28,8 +38,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         with SessionLocal() as db:
             seed_initial_data(db)
     except Exception as exc:
-        import logging
-
         logging.getLogger("app").warning(
             "Database auto-provisioning or seeding skipped on boot: %s", exc
         )
@@ -46,7 +54,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS middleware configuration
+# Middleware stack (last-added runs outermost)
+app.add_middleware(LoginRateLimitMiddleware)
+app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.BACKEND_CORS_ORIGINS,
@@ -109,8 +120,6 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Fallback handler for unexpected server errors."""
-    import logging
-
     logging.getLogger("app").error(
         "Unhandled exception on %s %s: %s", request.method, request.url.path, exc, exc_info=True
     )
@@ -135,6 +144,40 @@ app.include_router(api_router, prefix=settings.API_V1_STR)
 
 
 @app.get("/health", tags=["System"], summary="Health check endpoint")
-def health_check() -> dict:
-    """Liveness probe returning application operational status."""
-    return {"status": "ok", "service": settings.PROJECT_NAME, "version": "1.0.0"}
+def health_check(db: Session = Depends(get_db)) -> JSONResponse:
+    """Readiness & liveness probe verifying application and database connectivity."""
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception as exc:
+        logging.getLogger("app").error("Healthcheck DB probe failed: %s", exc)
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "status": "degraded",
+                "database": "disconnected",
+                "service": settings.PROJECT_NAME,
+                "version": "1.0.0",
+            },
+        )
+    return JSONResponse(
+        status_code=status.HTTP_200_OK,
+        content={
+            "status": "ok",
+            "database": "connected",
+            "service": settings.PROJECT_NAME,
+            "version": "1.0.0",
+        },
+    )
+
+
+# Mount static frontend assets if directory exists
+_candidate_paths = [
+    Path("/app/frontend"),
+    Path(__file__).resolve().parent.parent.parent / "frontend",
+]
+_frontend_path = next(
+    (p for p in _candidate_paths if p.is_dir() and (p / "index.html").exists()), None
+)
+
+if _frontend_path:
+    app.mount("/", StaticFiles(directory=str(_frontend_path), html=True), name="frontend")

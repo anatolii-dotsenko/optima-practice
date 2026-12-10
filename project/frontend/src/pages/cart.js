@@ -4,6 +4,7 @@
  * Explicit states: loading, success, empty, error.
  */
 import { api } from "../api/client.js";
+import { showToast } from "../components/toast.js";
 
 export function renderCartPage() {
   return `
@@ -74,14 +75,14 @@ export function initCartEvents(navigate) {
                   <div class="cart-item-price">${parseFloat(item.price).toFixed(2)} ₴ / шт.</div>
                 </div>
                 <div class="cart-qty-controls">
-                  <button class="btn-qty" data-action="dec" data-id="${item.id}">−</button>
+                  <button class="btn-qty" data-action="dec" data-id="${item.id}" aria-label="Зменшити кількість">−</button>
                   <span class="cart-qty-val">${item.quantity}</span>
-                  <button class="btn-qty" data-action="inc" data-id="${item.id}">+</button>
+                  <button class="btn-qty" data-action="inc" data-id="${item.id}" aria-label="Збільшити кількість">+</button>
                 </div>
                 <div class="cart-item-total">
                   ${(item.price * item.quantity).toFixed(2)} ₴
                 </div>
-                <button class="btn-remove-item" data-action="remove" data-id="${item.id}" title="Видалити">
+                <button class="btn-remove-item" data-action="remove" data-id="${item.id}" title="Видалити" aria-label="Видалити позицію">
                   ✕
                 </button>
               </div>
@@ -169,8 +170,11 @@ export function initCartEvents(navigate) {
     });
 
     document.getElementById("clear-cart-btn")?.addEventListener("click", () => {
-      api.clearCart();
-      renderView();
+      if (confirm("Ви дійсно бажаєте очистити кошик?")) {
+        api.clearCart();
+        showToast("Кошик очищено", "info");
+        renderView();
+      }
     });
 
     document.getElementById("cart-login-btn")?.addEventListener("click", () => {
