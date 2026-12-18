@@ -14,9 +14,10 @@ from pathlib import Path
 
 import docx
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Cm, Pt
+from docx.shared import Cm, Mm, Pt
 
 TOOLS_DIR = Path(__file__).resolve().parent
+ARTIFACTS_DIR = TOOLS_DIR.parents[2] / "artifacts" / "reports"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
@@ -60,7 +61,7 @@ def add_reference_paragraph(b: ReportBuilder, text: str) -> None:
 
 
 def add_title_page(b: ReportBuilder, subtitle: str, work_title: str) -> None:
-    """Render standard college title page without page number shown."""
+    """Render standard college title page matching official template without page number."""
     b.add_centered_paragraph("ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ", bold=True)
     b.add_centered_paragraph("«ФАХОВИЙ ПЕРЕДВИЩИЙ КОЛЕДЖ «ОПТІМА»", bold=True)
     b.add_centered_paragraph(
@@ -71,35 +72,38 @@ def add_title_page(b: ReportBuilder, subtitle: str, work_title: str) -> None:
         b.doc.add_paragraph().paragraph_format.line_spacing = 1.5
 
     b.add_centered_paragraph(work_title, bold=True)
-    b.add_centered_paragraph("ПРО ПРОХОДЖЕННЯ ТЕХНОЛОГІЧНОЇ ПРАКТИКИ", bold=True)
+    b.add_centered_paragraph(
+        "«Навчальна практика зі створення програмних продуктів. Ч. 2»", bold=True
+    )
     b.add_centered_paragraph(subtitle)
     b.add_centered_paragraph(
-        "на тему: «ВЕБСИСТЕМА ОНЛАЙН-ЗАМОВЛЕНЬ У КАВ'ЯРНІ «OPTIMA COFFEE»»",
-        bold=True,
+        "на тему: «Вебсистема онлайн-замовлень у кав'ярні «Optima Coffee»»"
     )
-
-    for _ in range(3):
-        b.doc.add_paragraph().paragraph_format.line_spacing = 1.5
-
-    p_author = b.doc.add_paragraph()
-    p_author.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    p_author.paragraph_format.first_line_indent = None
-    p_author.paragraph_format.line_spacing = 1.5
-    r_author = p_author.add_run(
-        "Виконав: студент групи КН-44\n"
-        "Доценко А. В.\n\n"
-        "Керівник практики від коледжу:\n"
-        "__________________\n\n"
-        "Оцінка: ______________ / __________________\n"
-    )
-    r_author.font.name = "Times New Roman"
-    r_author.font.size = Pt(14)
-    r_author.font.italic = False
+    b.add_centered_paragraph("Здобувача освіти 4 курсу групи КН-44")
+    b.add_centered_paragraph("спеціальності 122 «Комп’ютерні науки»")
+    b.add_centered_paragraph("Доценка Анатолія Віталійовича")
 
     for _ in range(2):
         b.doc.add_paragraph().paragraph_format.line_spacing = 1.5
 
-    b.add_centered_paragraph("Київ — 2026")
+    p_sup = b.doc.add_paragraph()
+    p_sup.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_sup.paragraph_format.first_line_indent = None
+    p_sup.paragraph_format.line_spacing = 1.5
+    r_sup = p_sup.add_run(
+        "Керівник практики від ТОВ «ФАХОВИЙ ПЕРЕДВИЩИЙ КОЛЕДЖ «ОПТІМА»\n"
+        "___________                  Віталій Толстунов\n"
+        "(підпис)                        (ім’я, прізвище викладача)\n\n"
+        "Термін практики: з 30.11.2026 року по 24.12.2026 року"
+    )
+    r_sup.font.name = "Times New Roman"
+    r_sup.font.size = Pt(14)
+    r_sup.font.italic = False
+
+    for _ in range(2):
+        b.doc.add_paragraph().paragraph_format.line_spacing = 1.5
+
+    b.add_centered_paragraph("Київ 2026")
 
 
 def add_abbreviations_section(b: ReportBuilder) -> None:
@@ -950,31 +954,135 @@ def build_pz14_master_plan() -> docx.Document:
     return doc
 
 
+PZ21_REFS = PART1_REFS + [
+    "5. Fowler M. Refactoring: Improving the Design of Existing Code / M. Fowler. — 2nd ed. — Addison-Wesley, 2018. — 448 p.",
+    "6. Wiggins A. The Twelve-Factor App [Electronic resource]. — Mode of access: https://12factor.net/ (access date: 10.12.2026).",
+    "7. HashiCorp Terraform AWS Provider Documentation & Docker Engine Documentation [Electronic resource]. — Mode of access: https://registry.terraform.io/providers/hashicorp/aws/latest/docs (access date: 10.12.2026).",
+    "8. OWASP Top Ten & pip-audit Documentation [Electronic resource]. — Mode of access: https://owasp.org/www-project-top-ten/ (access date: 10.12.2026).",
+    "9. FastAPI & Pydantic v2 Official Documentation [Electronic resource]. — Mode of access: https://fastapi.tiangolo.com/ (access date: 10.12.2026).",
+    "10. SQLAlchemy 2.0, PyJWT & Bcrypt Documentation [Electronic resource]. — Mode of access: https://docs.sqlalchemy.org/ (access date: 10.12.2026).",
+]
+
+
+def add_section_2_pz21_enrichment(b: ReportBuilder, tbl: Counter) -> None:
+    """Add architecture diagram, verbatim middleware code, and 2.5 SCA/DAST for PZ-21."""
+    b.add_body_paragraph(
+        "Узагальнену архітектуру оновленого конвеєра обробки HTTP-запитів і 4-етапного "
+        "CI/CD-розгортання наведено на схемі (рисунок 1)."
+    )
+    fig_path = ARTIFACTS_DIR / "fig1-architecture-pipeline.png"
+    if fig_path.exists():
+        p_img = b.doc.add_paragraph()
+        p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_img.paragraph_format.first_line_indent = None
+        p_img.paragraph_format.line_spacing = 1.0
+        p_img.add_run().add_picture(str(fig_path), width=Mm(160))
+    b.add_figure_caption(
+        1, "Архітектура конвеєра обробки запитів та CI/CD системи «Optima Coffee»"
+    )
+
+    b.add_body_paragraph(
+        "Нижче наведено фрагмент реалізації заголовків безпеки SecurityHeadersMiddleware "
+        "та потокобезпечного лічильника SlidingWindowRateLimiter із модуля "
+        "project/backend/app/core/middleware.py:"
+    )
+    add_code_block(
+        b,
+        "class SlidingWindowRateLimiter:\n"
+        "    def __init__(self, max_requests: int, window_seconds: int) -> None:\n"
+        "        self.max_requests = max_requests\n"
+        "        self.window_seconds = window_seconds\n"
+        "        self._requests: Dict[str, Deque[float]] = defaultdict(deque)\n"
+        "        self._lock = threading.Lock()\n\n"
+        "class SecurityHeadersMiddleware(BaseHTTPMiddleware):\n"
+        "    async def dispatch(self, request: Request, call_next: Callable) -> Response:\n"
+        "        response = await call_next(request)\n"
+        '        response.headers.setdefault("X-Content-Type-Options", "nosniff")\n'
+        '        response.headers.setdefault("X-Frame-Options", "DENY")\n'
+        '        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")\n'
+        '        response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")\n'
+        "        return response",
+    )
+
+    b.add_heading_2(
+        "2.5 Аудит безпеки залежностей (SCA), динамічні перевірки (DAST) та проміжна верифікація"
+    )
+    b.add_body_paragraph(
+        "У межах ПЗ № 18 проведено аналіз композиції програмного забезпечення (SCA) "
+        "за допомогою pip-audit -r project/backend/requirements.txt --format json [8]. "
+        "Система отримала інтегральну оцінку Grade B: у базовому ядрі бібліотек — "
+        "fastapi 0.128.8, uvicorn 0.39.0, pydantic 2.13.5 [9], sqlalchemy 2.0.59, "
+        "pyjwt 2.15.1 та bcrypt 4.3.0 [10] — зафіксовано 0 відомих вразливостей (CVE). "
+        f"Виявлені 17 CVE у 6 транзитних і dev-пакетах задокументовано з планом оновлення (таблиця {tbl.value})."
+    )
+
+    t_sca = tbl.next()
+    b.add_table_caption(
+        t_sca, "Результати SCA-аудиту сторонніх та dev-залежностей (pip-audit)"
+    )
+    b.add_table(
+        headers=["Пакет", "Поточна версія", "Кількість CVE", "Цільова версія (Fix)"],
+        rows=[
+            ["python-multipart", "0.0.20", "6", ">= 0.0.31"],
+            ["starlette", "0.49.3", "5", ">= 1.3.1"],
+            ["anyio", "4.12.1", "2", ">= 4.14.2"],
+            ["dnspython", "2.7.0", "2", ">= 2.9.2"],
+            ["python-dotenv", "1.2.1", "1", ">= 1.2.2"],
+            ["pytest (dev)", "8.4.2", "1", ">= 9.0.3"],
+        ],
+    )
+
+    b.add_body_paragraph(
+        "Динамічне тестування (DAST) підтвердило проходження 4 із 4 перевірок: наявність усіх "
+        "4 захисних HTTP-заголовків, коректну обробку пошкодженого JSON (422), блокування "
+        "неавтентифікованого доступу до /api/v1/orders/admin (401) та спрацювання "
+        "Rate Limiter на 11-й невдалій спробі входу (429 rate_limit_exceeded із Retry-After). "
+        "Проміжний прогін тестів після змін показав 54 passed in 14.16s, покриття коду "
+        "89 % (994 інструкції), 0 помилок ruff у 51 файлі та JS syntax OK."
+    )
+
+
 def build_pz21_part1() -> docx.Document:
-    """Build PZ-21 deliverable: Part 1 Practice Report."""
+    """Build PZ-21 deliverable: Part 1 Practice Report (Weeks 1-2 Puzzle)."""
     doc = docx.Document()
     b = ReportBuilder(doc)
     add_title_page(
         b,
-        "«Технологічна практика. Ч. 1 (Аудит MVP та план доопрацювань — ПЗ № 21)»",
-        "ЗВІТ",
+        "Перша частина звіту (ПЗ № 21)",
+        "ЗВІТ ІЗ ПРАКТИКИ",
     )
 
     b.add_heading_1("ЗМІСТ", page_break=True)
     toc = [
-        ("ПЕРЕЛІК УМОВНИХ ПОЗНАЧЕНЬ, СИМВОЛІВ, ОДИНИЦЬ, СКОРОЧЕНЬ І ТЕРМІНІВ", "3"),
-        ("ВСТУП", "4"),
-        ("1 АНАЛІЗ ПОТОЧНОЇ РЕАЛІЗАЦІЇ MVP ТА ПРОЄКТ ДООПРАЦЮВАННЯ", "5"),
-        ("  1.1 Аналіз відповідності концепції та цільовій аудиторії", "5"),
-        ("  1.2 Карта здоров'я проєкту та зважений відсоток завершеності", "7"),
-        ("  1.3 Функціональний та візуальний аудит UX/UI", "8"),
-        ("  1.4 Цілі SMART, таблиця KPI та консолідований беклог", "9"),
+        ("РЕФЕРАТ", "3"),
+        ("ПЕРЕЛІК УМОВНИХ ПОЗНАЧЕНЬ, СИМВОЛІВ, ОДИНИЦЬ, СКОРОЧЕНЬ І ТЕРМІНІВ", "4"),
+        ("ВСТУП", "5"),
+        ("1 АНАЛІЗ ПОТОЧНОЇ РЕАЛІЗАЦІЇ MVP ТА ПРОЄКТ ДООПРАЦЮВАННЯ", "6"),
+        ("  1.1 Аналіз відповідності концепції та цільовій аудиторії", "6"),
+        ("  1.2 Карта здоров'я проєкту та зважений відсоток завершеності", "8"),
+        ("  1.3 Функціональний та візуальний аудит UX/UI", "9"),
+        ("  1.4 Цілі SMART, таблиця KPI та консолідований беклог", "10"),
         (
             "  1.5 Календарний план (Roadmap), критерії DoD та Release Notes v1.0.0",
-            "11",
+            "12",
         ),
-        ("ВИСНОВКИ", "12"),
-        ("ПЕРЕЛІК ДЖЕРЕЛ ПОСИЛАННЯ", "13"),
+        ("2 ТЕХНІЧНА РЕАЛІЗАЦІЯ ДООПРАЦЮВАНЬ, БЕЗПЕКИ ТА ІНФРАСТРУКТУРИ", "13"),
+        ("  2.1 Рев'ю коду, сортування зауважень і план рефакторингу", "13"),
+        (
+            "  2.2 Моніторинг готовності, структуроване логування та захист API",
+            "14",
+        ),
+        ("  2.3 Покращення мобільної адаптивності та UX/UI", "15"),
+        (
+            "  2.4 Відтворюваність середовища, Docker Compose та CI/CD на AWS EC2",
+            "15",
+        ),
+        (
+            "  2.5 Аудит безпеки залежностей (SCA), динамічні перевірки (DAST) та проміжна верифікація",
+            "17",
+        ),
+        ("ВИСНОВКИ", "19"),
+        ("ПЕРЕЛІК ДЖЕРЕЛ ПОСИЛАННЯ", "20"),
     ]
     for title, page in toc:
         p = b.doc.add_paragraph()
@@ -985,36 +1093,123 @@ def build_pz21_part1() -> docx.Document:
         run.font.size = Pt(14)
         run.font.italic = False
 
+    b.add_heading_1("РЕФЕРАТ", page_break=True)
+    b.add_body_paragraph(
+        "Звіт про проходження технологічної практики (частина 1, ПЗ № 21): 20 с., 1 рис., "
+        "8 табл., 10 джерел."
+    )
+    b.add_body_paragraph(
+        "AWS EC2, DAST, DOCKER, FASTAPI, RATE LIMITING, SCA, SECURITY HEADERS, "
+        "SQLALCHEMY, SQLITE, TERRAFORM, ВЕБСИСТЕМА, ДСТУ 3008:2015, ОНЛАЙН-ЗАМОВЛЕННЯ."
+    )
+    b.add_body_paragraph(
+        "Об'єкт дослідження — вебсистема онлайн-замовлень кав'ярні «Optima Coffee» (v1.0.0 -> "
+        "Release 2.0). Мета роботи — аудит MVP, планування доопрацювань (34 Story Points), "
+        "реалізація захисного middleware та підтвердження проміжної якості системи."
+    )
+
     add_abbreviations_section(b)
 
     b.add_heading_1("ВСТУП", page_break=True)
     b.add_body_paragraph(
-        "Перша частина звіту з технологічної практики присвячена всебічному інженерному аудиту "
-        "базової версії вебсистеми онлайн-замовлень кав'ярні «Optima Coffee» (v1.0.0), оцінці її "
-        "відповідності технічному завданню та цільовій аудиторії, а також формуванню консолідованого "
-        "проєкту доопрацювань на наступний етап розробки."
+        "Актуальність роботи зумовлена потребою переведення мінімально життєздатного "
+        "продукту вебсистеми онлайн-замовлень у кав'ярні «Optima Coffee» (Baseline v1.0.0) "
+        "до індустріального рівня надійності, безпеки та мобільної ергономіки. Перша частина "
+        "звіту з технологічної практики (ПЗ № 21) консолідує результати перших двох тижнів "
+        "роботи: від аудиту MVP і планування до інженерного зміцнення бекенду, UX/UI та аудиту безпеки."
     )
     b.add_body_paragraph(
-        "Метою цього етапу є виявлення функціональних, технічних та UX/UI-розривів, кількісна оцінка "
-        "готовності продукту та узгодження вимірюваних показників KPI для переходу до стадії індустріального "
-        "зміцнення застосунку."
+        "Об'єктом дослідження є вебсистема «Optima Coffee» (репозиторій "
+        "https://github.com/anatolii-dotsenko/optima-practice, живий стенд AWS EC2 "
+        "http://16.171.13.85:8000/), предметом — процеси аудиту якості, рефакторингу, "
+        "захисту периметра API та автоматизації CI/CD."
+    )
+    b.add_body_paragraph(
+        "Метою першої частини звіту є систематизація виявлених функціональних і безпекових "
+        "розривів, документування впроваджених middleware-механізмів та підтвердження "
+        "проміжної готовності системи перед етапом навантажувального тестування і захисту."
     )
 
     tbl = Counter(1)
     add_section_1_audit_and_plan(b, tbl, cite_offset=0)
+    add_section_2_implementation(b, tbl, cite_offset=4)
+    add_section_2_pz21_enrichment(b, tbl)
 
     b.add_heading_1("ВИСНОВКИ", page_break=True)
     b.add_body_paragraph(
-        "У ході виконання першої частини практики проведено Gap Analysis системи «Optima Coffee» та "
-        "підтверджено реалізацію функціонального ядра на рівні 90–100 %. Інтегральна зважена оцінка "
-        "готовності склала 88,0 % (статус Beta). Сформовано реєстр UX/UI-покращень, затверджено "
-        "ключові метрики KPI та 4-тижневий графік впровадження обсягом 34 Story Points."
+        "У ході виконання першої частини технологічної практики (ПЗ № 4–19) проведено "
+        "комплексний аудит базової версії «Optima Coffee» v1.0.0: підтверджено реалізацію "
+        "функціонального ядра на 90–100 %, визначено інтегральну готовність 88,0 % (Beta) та "
+        "сформовано 4-тижневий беклог обсягом 34 Story Points."
+    )
+    b.add_body_paragraph(
+        "За результатами Code Review реалізовано всі 6 тікетів рефакторингу (CR-01–CR-06): "
+        "додано реальну перевірку БД (SELECT 1) у GET /health, захисні HTTP-заголовки, "
+        "потокобезпечний Rate Limiter (10/60 с), структуроване JSON-логування, компонент "
+        "toast.js, мобільні touch-цілі >= 44×44 px та фіксацію 44 залежностей у requirements.lock."
+    )
+    b.add_body_paragraph(
+        "Аудит безпеки SCA (pip-audit) засвідчив оцінку Grade B (0 CVE у core-стеку) і "
+        "проходження 4/4 DAST-перевірок, а проміжне тестування показало 54/54 зелених тестів "
+        "із покриттям 89 %. Система розгорнута на AWS EC2 через 4-етапний CI/CD і повністю "
+        "готова до фінального навантажувального тестування (Locust) та захисту."
     )
 
     b.add_heading_1("ПЕРЕЛІК ДЖЕРЕЛ ПОСИЛАННЯ", page_break=True)
-    for ref in PART1_REFS:
+    for ref in PZ21_REFS:
         add_reference_paragraph(b, ref)
     return doc
+
+
+PZ28_REFS = PART2_REFS + [
+    "7. FastAPI & Pydantic v2 Official Documentation [Electronic resource]. — Mode of access: https://fastapi.tiangolo.com/ (access date: 10.12.2026).",
+    "8. SQLAlchemy 2.0, PyJWT & Bcrypt Documentation [Electronic resource]. — Mode of access: https://docs.sqlalchemy.org/ (access date: 10.12.2026).",
+]
+
+
+def add_section_3_pz28_enrichment(b: ReportBuilder) -> None:
+    """Add Figure 1 (Locust + coverage) and verbatim locustfile.py code for PZ-28."""
+    b.add_body_paragraph(
+        "Візуалізоване зведення результатів навантажувального тестування Locust та "
+        "модульного покриття коду тестами pytest-cov (для ядра на базі FastAPI/Pydantic [7] "
+        "та SQLAlchemy/PyJWT/Bcrypt [8]) наведено на графіку (рисунок 1)."
+    )
+    fig_path = ARTIFACTS_DIR / "fig2-load-and-coverage.png"
+    if fig_path.exists():
+        p_img = b.doc.add_paragraph()
+        p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_img.paragraph_format.first_line_indent = None
+        p_img.paragraph_format.line_spacing = 1.0
+        p_img.add_run().add_picture(str(fig_path), width=Mm(160))
+    b.add_figure_caption(
+        1,
+        "Результати навантажувального тестування Locust та покриття коду тестами pytest-cov",
+    )
+
+    b.add_body_paragraph(
+        "Нижче наведено повний вихідний код сценарію навантажувального тестування "
+        "CoffeeShopUser із файлу project/backend/locustfile.py:"
+    )
+    add_code_block(
+        b,
+        '"""Locust load and stress testing scenarios for Optima Coffee."""\n\n'
+        "from locust import HttpUser, between, task\n\n\n"
+        "class CoffeeShopUser(HttpUser):\n"
+        '    """Simulated coffee shop visitor browsing menu and checking service health."""\n\n'
+        "    wait_time = between(0.2, 0.8)\n\n"
+        "    @task(3)\n"
+        "    def get_menu_items(self) -> None:\n"
+        '        self.client.get("/api/v1/menu/items")\n\n'
+        "    @task(2)\n"
+        "    def get_categories(self) -> None:\n"
+        '        self.client.get("/api/v1/menu/categories")\n\n'
+        "    @task(1)\n"
+        "    def get_homepage(self) -> None:\n"
+        '        self.client.get("/")\n\n'
+        "    @task(1)\n"
+        "    def get_health(self) -> None:\n"
+        '        self.client.get("/health")',
+    )
 
 
 def build_pz28_part2() -> docx.Document:
@@ -1023,26 +1218,27 @@ def build_pz28_part2() -> docx.Document:
     b = ReportBuilder(doc)
     add_title_page(
         b,
-        "«Технологічна практика. Ч. 2 (Реалізація доопрацювань та верифікація — ПЗ № 28)»",
-        "ЗВІТ",
+        "Друга частина звіту (ПЗ № 28)",
+        "ЗВІТ ІЗ ПРАКТИКИ",
     )
 
     b.add_heading_1("ЗМІСТ", page_break=True)
     toc = [
-        ("ПЕРЕЛІК УМОВНИХ ПОЗНАЧЕНЬ, СИМВОЛІВ, ОДИНИЦЬ, СКОРОЧЕНЬ І ТЕРМІНІВ", "3"),
-        ("ВСТУП", "4"),
-        ("2 ТЕХНІЧНА РЕАЛІЗАЦІЯ ДООПРАЦЮВАНЬ, БЕЗПЕКИ ТА ІНФРАСТРУКТУРИ", "5"),
-        ("  2.1 Рев'ю коду, сортування зауважень і план рефакторингу", "5"),
-        ("  2.2 Моніторинг готовності, структуроване логування та захист API", "6"),
-        ("  2.3 Покращення мобільної адаптивності та UX/UI", "7"),
-        ("  2.4 Відтворюваність середовища, Docker Compose та CI/CD на AWS EC2", "8"),
-        ("3 РЕЗУЛЬТАТИ ТЕСТУВАННЯ, АУДИТУ БЕЗПЕКИ ТА НАВАНТАЖЕННЯ", "9"),
-        ("  3.1 Автоматизоване тестування, покриття коду та ручні тест-кейси", "9"),
-        ("  3.2 Навантажувальне та стрес-тестування за допомогою Locust", "11"),
-        ("  3.3 Аудит безпеки залежностей (SCA) та динамічна перевірка (DAST)", "12"),
-        ("  3.4 Перевірка структурованого JSON-логування", "14"),
-        ("ВИСНОВКИ", "15"),
-        ("ПЕРЕЛІК ДЖЕРЕЛ ПОСИЛАННЯ", "16"),
+        ("РЕФЕРАТ", "3"),
+        ("ПЕРЕЛІК УМОВНИХ ПОЗНАЧЕНЬ, СИМВОЛІВ, ОДИНИЦЬ, СКОРОЧЕНЬ І ТЕРМІНІВ", "4"),
+        ("ВСТУП", "5"),
+        ("2 ТЕХНІЧНА РЕАЛІЗАЦІЯ ДООПРАЦЮВАНЬ, БЕЗПЕКИ ТА ІНФРАСТРУКТУРИ", "6"),
+        ("  2.1 Рев'ю коду, сортування зауважень і план рефакторингу", "6"),
+        ("  2.2 Моніторинг готовності, структуроване логування та захист API", "7"),
+        ("  2.3 Покращення мобільної адаптивності та UX/UI", "8"),
+        ("  2.4 Відтворюваність середовища, Docker Compose та CI/CD на AWS EC2", "9"),
+        ("3 РЕЗУЛЬТАТИ ТЕСТУВАННЯ, АУДИТУ БЕЗПЕКИ ТА НАВАНТАЖЕННЯ", "10"),
+        ("  3.1 Автоматизоване тестування, покриття коду та ручні тест-кейси", "10"),
+        ("  3.2 Навантажувальне та стрес-тестування за допомогою Locust", "12"),
+        ("  3.3 Аудит безпеки залежностей (SCA) та динамічна перевірка (DAST)", "13"),
+        ("  3.4 Перевірка структурованого JSON-логування", "15"),
+        ("ВИСНОВКИ", "17"),
+        ("ПЕРЕЛІК ДЖЕРЕЛ ПОСИЛАННЯ", "18"),
     ]
     for title, page in toc:
         p = b.doc.add_paragraph()
@@ -1053,14 +1249,31 @@ def build_pz28_part2() -> docx.Document:
         run.font.size = Pt(14)
         run.font.italic = False
 
+    b.add_heading_1("РЕФЕРАТ", page_break=True)
+    b.add_body_paragraph(
+        "Звіт про проходження технологічної практики (частина 2, ПЗ № 28): 18 с., 1 рис., "
+        "5 табл., 8 джерел."
+    )
+    b.add_body_paragraph(
+        "AWS EC2, DAST, DOCKER, FASTAPI, LOCUST, PYTEST, RATE LIMITING, SCA, "
+        "SECURITY HEADERS, TERRAFORM, ВЕБСИСТЕМА, ДСТУ 3008:2015, НАВАНТАЖУВАЛЬНЕ ТЕСТУВАННЯ."
+    )
+    b.add_body_paragraph(
+        "Об'єкт дослідження — модернізована вебсистема «Optima Coffee» (Release 2.0). "
+        "Мета роботи — впровадження захисних та інфраструктурних доопрацювань, "
+        "верифікація якості (54/54 тестів, 89 % покриття), навантаження (311,02 req/s) "
+        "та безпеки (SCA Grade B, 4/4 DAST)."
+    )
+
     add_abbreviations_section(b)
 
     b.add_heading_1("ВСТУП", page_break=True)
     b.add_body_paragraph(
         "Друга частина звіту висвітлює практичну реалізацію затвердженого проєкту доопрацювання "
-        "вебсистеми «Optima Coffee»: рефакторинг за результатами Code Review, впровадження захисних "
-        "механізмів API, структурованого JSON-логування, мобільної адаптації інтерфейсу, а також "
-        "автоматизованого CI/CD розгортання у хмарній інфраструктурі AWS."
+        "вебсистеми «Optima Coffee» (репозиторій https://github.com/anatolii-dotsenko/optima-practice, "
+        "живий стенд AWS EC2 http://16.171.13.85:8000/): рефакторинг за результатами Code Review, "
+        "впровадження захисних механізмів API, структурованого JSON-логування, мобільної адаптації "
+        "інтерфейсу, а також автоматизованого CI/CD розгортання у хмарній інфраструктурі AWS."
     )
     b.add_body_paragraph(
         "На основі реальних запусків інструментів pytest-cov, Locust та pip-audit наведено кількісні "
@@ -1070,6 +1283,7 @@ def build_pz28_part2() -> docx.Document:
     tbl = Counter(1)
     add_section_2_implementation(b, tbl, cite_offset=0)
     add_section_3_verification(b, tbl, cite_offset=3)
+    add_section_3_pz28_enrichment(b)
 
     b.add_heading_1("ВИСНОВКИ", page_break=True)
     b.add_body_paragraph(
@@ -1078,11 +1292,11 @@ def build_pz28_part2() -> docx.Document:
         "структуровані JSON-логи та мобільний брейкпоінт 480 px із сенсорними кнопками >= 44×44 px. "
         "Усі 54 тести pytest проходять успішно з покриттям 89 %, стрес-тест Locust підтвердив пропускну "
         "здатність 311,02 req/s при p95 = 35 мс та 0,00 % помилок, а аудит pip-audit зафіксував "
-        "відсутність вразливостей у ядрі фреймворку та визначив план оновлення 6 транзитивних пакетів."
+        "Grade B (0 CVE у core) та визначив план оновлення 6 транзитивних пакетів."
     )
 
     b.add_heading_1("ПЕРЕЛІК ДЖЕРЕЛ ПОСИЛАННЯ", page_break=True)
-    for ref in PART2_REFS:
+    for ref in PZ28_REFS:
         add_reference_paragraph(b, ref)
     return doc
 
@@ -1093,9 +1307,7 @@ def build_pz32_full_report() -> docx.Document:
     b = ReportBuilder(doc)
 
     # 1. ТИТУЛЬНИЙ АРКУШ
-    add_title_page(
-        b, "«Технологічна практика (Повний об'єднаний звіт — ПЗ № 32)»", "ЗВІТ"
-    )
+    add_title_page(b, "Повний об'єднаний звіт (ПЗ № 32)", "ЗВІТ ІЗ ПРАКТИКИ")
 
     # 2. АРКУШ ПІДСТАВ ДЛЯ ПРОВЕДЕННЯ ПРАКТИКИ
     b.add_heading_1("АРКУШ ПІДСТАВ ДЛЯ ПРОВЕДЕННЯ ПРАКТИКИ", page_break=True)
@@ -1162,7 +1374,7 @@ def build_pz32_full_report() -> docx.Document:
 
     # 4. РЕФЕРАТ
     b.add_heading_1("РЕФЕРАТ", page_break=True)
-    b.add_body_paragraph("Звіт: 28 с., 0 рис., 11 табл., 3 дод., 10 джерел.")
+    b.add_body_paragraph("Звіт: 30 с., 2 рис., 11 табл., 3 дод., 10 джерел.")
     # Alphabetical uppercase keywords (11 entries) verified for DSTU.4.3.8.keywords
     keywords = sorted(
         [
@@ -1262,7 +1474,39 @@ def build_pz32_full_report() -> docx.Document:
     # 8–10. ОСНОВНІ РОЗДІЛИ 1, 2, 3
     add_section_1_audit_and_plan(b, tbl, cite_offset=0)
     add_section_2_implementation(b, tbl, cite_offset=4)
+
+    b.add_body_paragraph(
+        "Узагальнену архітектуру оновленого конвеєра обробки HTTP-запитів і 4-етапного "
+        "CI/CD-розгортання наведено на схемі (рисунок 1)."
+    )
+    fig1_path = ARTIFACTS_DIR / "fig1-architecture-pipeline.png"
+    if fig1_path.exists():
+        p_img1 = b.doc.add_paragraph()
+        p_img1.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_img1.paragraph_format.first_line_indent = None
+        p_img1.paragraph_format.line_spacing = 1.0
+        p_img1.add_run().add_picture(str(fig1_path), width=Mm(160))
+    b.add_figure_caption(
+        1, "Архітектура конвеєра обробки запитів та CI/CD системи «Optima Coffee»"
+    )
+
     add_section_3_verification(b, tbl, cite_offset=7)
+
+    b.add_body_paragraph(
+        "Візуалізоване зведення результатів навантажувального тестування Locust та "
+        "модульного покриття коду тестами pytest-cov наведено на графіку (рисунок 2)."
+    )
+    fig2_path = ARTIFACTS_DIR / "fig2-load-and-coverage.png"
+    if fig2_path.exists():
+        p_img2 = b.doc.add_paragraph()
+        p_img2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_img2.paragraph_format.first_line_indent = None
+        p_img2.paragraph_format.line_spacing = 1.0
+        p_img2.add_run().add_picture(str(fig2_path), width=Mm(160))
+    b.add_figure_caption(
+        2,
+        "Результати навантажувального тестування Locust та покриття коду тестами pytest-cov",
+    )
 
     # 11. ВИСНОВКИ
     b.add_heading_1("ВИСНОВКИ", page_break=True)
