@@ -170,4 +170,3 @@ optima-practice/
 ```
 
 </details>
-tmp
